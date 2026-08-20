@@ -401,6 +401,69 @@ th{background:#f8fafc}
   .photo-source-actions{display:grid;grid-template-columns:1fr 1fr}
   .photo-source-actions .button{width:100%!important}
 }
+
+.customer-menu-wrap{position:relative;margin-top:12px}
+.customer-menu-toggle{
+  width:100%;background:#eef2f7;color:#1e293b;border:1px solid #d8e0ea;
+  border-radius:12px;padding:12px 14px;font-weight:800;
+  display:flex;align-items:center;justify-content:space-between
+}
+.customer-menu-arrow{font-size:12px;transition:transform .2s ease}
+.customer-menu-toggle.open .customer-menu-arrow{transform:rotate(180deg)}
+.customer-menu{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:9997;
+  background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 14px 30px rgba(15,23,42,.16);overflow:hidden
+}
+.customer-menu-item{
+  width:100%;border-radius:0;background:#fff;color:#1f2937;
+  justify-content:flex-start;padding:13px 14px;border-bottom:1px solid #eef2f7
+}
+.customer-menu-item:last-child{border-bottom:0}
+.customer-menu-item:hover,.customer-menu-item:active{background:#f8fafc}
+.customer-menu-item.danger{color:#b91c1c}
+
+
+.customer-search-toolbar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:10px;
+  align-items:start;
+}
+.customer-search-toolbar #customerSearch{
+  min-width:0;
+}
+.customer-search-toolbar .customer-menu-wrap{
+  margin-top:0;
+  min-width:180px;
+}
+.customer-search-toolbar .customer-menu-toggle{
+  width:100%;
+  white-space:nowrap;
+}
+@media(max-width:700px){
+  .customer-search-toolbar{
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px;
+  }
+  .customer-search-toolbar .customer-menu-wrap{
+    min-width:150px;
+  }
+}
+@media(max-width:480px){
+  .customer-search-toolbar{
+    grid-template-columns:minmax(0,1fr) 132px;
+  }
+  .customer-search-toolbar .customer-menu-wrap{
+    min-width:0;
+  }
+  .customer-search-toolbar .customer-menu-toggle{
+    padding-left:10px;
+    padding-right:10px;
+    font-size:13px;
+  }
+}
+
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
@@ -408,7 +471,7 @@ th{background:#f8fafc}
 <body>
 <div class="container">
   <h1>顧客管理系統</h1>
-  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px">資料版本 V7｜730 位客戶｜手機拍照＋相簿</div>
+  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px">資料版本 V9｜730 位客戶｜客戶操作移至搜尋右側</div>
   
 
   <section class="card">
@@ -421,8 +484,23 @@ th{background:#f8fafc}
       
 
       <div class="customer-search-wrap">
-        <label for="customerSearch">選擇客戶</label>
-        <input id="customerSearch" type="search" placeholder="搜尋客戶編號或客戶簡稱" autocomplete="off">
+        <div class="customer-search-toolbar">
+          <input id="customerSearch" type="search" placeholder="搜尋客戶編號或客戶簡稱" autocomplete="off">
+
+          <div class="customer-menu-wrap">
+            <button type="button" class="customer-menu-toggle" id="customerMenuToggle">
+              客戶資料操作
+              <span class="customer-menu-arrow">▼</span>
+            </button>
+
+            <div class="customer-menu hidden-ui-popup" id="customerMenu">
+              <button class="customer-menu-item" id="showAddCustomer">＋ 手動新增客戶</button>
+              <button class="customer-menu-item" id="exportBackup">匯出修改後的 HTML 檔</button>
+              <button class="customer-menu-item danger" id="clearCustomers">清除客戶資料</button>
+            </div>
+          </div>
+        </div>
+
         <div id="customerSearchPopup" class="customer-search-popup hidden-ui-popup"></div>
         <select id="customerSelect" class="hidden">
           <option value="">請選擇客戶</option>
@@ -439,10 +517,7 @@ th{background:#f8fafc}
 
     <div id="excelStatus" class="status"></div>
 
-    <div class="actions customer-actions">
-      <button class="btn-secondary" id="showAddCustomer">＋ 手動新增客戶</button>
-      <button class="btn-gray" id="exportBackup">匯出修改後的 HTML 檔</button>
-      <button class="btn-danger" id="clearCustomers">清除客戶資料</button></div>
+    
   </section>
 
   <section class="card hidden" id="addCustomerPanel">
@@ -1214,6 +1289,24 @@ $('customerSelect').addEventListener('change', function(){
   renderSelectedCustomer();
 });
 $('customerSearch').addEventListener('focus', renderCustomerSearchPopup);
+
+$('customerMenuToggle').addEventListener('click', function(e){
+  e.stopPropagation();
+  const menu = $('customerMenu');
+  const btn = $('customerMenuToggle');
+  const isHidden = menu.classList.contains('hidden-ui-popup');
+  menu.classList.toggle('hidden-ui-popup', !isHidden);
+  btn.classList.toggle('open', isHidden);
+});
+$('customerMenu').addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+document.addEventListener('pointerdown', function(e){
+  const wrap = document.querySelector('.customer-menu-wrap');
+  if(wrap && !wrap.contains(e.target)){
+    $('customerMenu').classList.add('hidden-ui-popup');
+    $('customerMenuToggle').classList.remove('open');
+  }
+}, {passive:true});
+
 document.addEventListener('pointerdown', e=>{
   const wrap = document.querySelector('.customer-search-wrap');
   const popup = $('customerSearchPopup');
@@ -1224,6 +1317,8 @@ document.addEventListener('pointerdown', e=>{
 $('customerSearch').addEventListener('input', renderCustomerSearchPopup);
 
 $('showAddCustomer').addEventListener('click',()=>{
+  $('customerMenu').classList.add('hidden-ui-popup');
+  $('customerMenuToggle').classList.remove('open');
   $('addCustomerPanel').classList.remove('hidden');
   $('newCode').focus();
 });
@@ -1260,12 +1355,16 @@ $('saveNewCustomer').addEventListener('click',()=>{
 });
 
 $('clearCustomers').addEventListener('click',()=>{
+  $('customerMenu').classList.add('hidden-ui-popup');
+  $('customerMenuToggle').classList.remove('open');
   if(!confirm('確定要清除本機全部客戶資料？歷史記錄不會一併刪除。')) return;
   customers = [];
   saveCustomers();
 });
 
 $('exportBackup').addEventListener('click',()=>{
+  $('customerMenu').classList.add('hidden-ui-popup');
+  $('customerMenuToggle').classList.remove('open');
   const embeddedData = {
     customers,
     records,
