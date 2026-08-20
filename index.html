@@ -395,6 +395,12 @@ th{background:#f8fafc}
   font-size:13px;
 }
 
+.photo-source-actions{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0}
+.photo-source-actions .button{width:auto!important}
+@media(max-width:700px){
+  .photo-source-actions{display:grid;grid-template-columns:1fr 1fr}
+  .photo-source-actions .button{width:100%!important}
+}
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
@@ -402,7 +408,7 @@ th{background:#f8fafc}
 <body>
 <div class="container">
   <h1>顧客管理系統</h1>
-  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px">資料版本 V6｜730 位客戶｜指定 Google Sheet</div>
+  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px">資料版本 V7｜730 位客戶｜手機拍照＋相簿</div>
   
 
   <section class="card">
@@ -494,8 +500,13 @@ th{background:#f8fafc}
     <hr>
 
     <label>拍照／上傳照片</label>
-    <input id="photoInput" type="file" accept="image/*" capture="environment" multiple>
-    <div class="small">手機可直接開啟相機；照片會壓縮後存於本機記錄。</div>
+    <div class="photo-source-actions">
+      <label class="button btn-secondary" for="cameraInput">📷 拍照</label>
+      <label class="button btn-gray" for="galleryInput">🖼 從相簿選擇</label>
+    </div>
+    <input id="cameraInput" class="hidden-file-input" type="file" accept="image/*" capture="environment">
+    <input id="galleryInput" class="hidden-file-input" type="file" accept="image/*" multiple>
+    <div class="small">可直接拍照，或從手機相簿選擇一張或多張照片。</div>
     <div class="photo-wrap" id="photoPreview"></div>
 
     <div class="actions">
@@ -1289,18 +1300,20 @@ $('exportBackup').addEventListener('click',()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 });
 
-$('photoInput').addEventListener('change', async e=>{
+async function handlePhotoFiles(e){
   const files = Array.from(e.target.files || []);
   for(const f of files){
     try{
-      photosBuffer.push(await compressImage(f, 1280, .78));
+      photosBuffer.push(await compressImage(f,1280,.78));
     }catch(err){
-      console.error(err);
+      console.error('照片處理失敗:',err);
     }
   }
   renderPhotoPreview();
   e.target.value='';
-});
+}
+$('cameraInput').addEventListener('change',handlePhotoFiles);
+$('galleryInput').addEventListener('change',handlePhotoFiles);
 
 function compressImage(file,maxSize=1280,quality=.78){
   return new Promise((resolve,reject)=>{
