@@ -464,6 +464,20 @@ th{background:#f8fafc}
   }
 }
 
+
+.record-top-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:12px;
+  align-items:end;
+}
+@media(max-width:520px){
+  .record-top-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,.9fr);
+    gap:8px;
+  }
+}
+
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
@@ -471,7 +485,7 @@ th{background:#f8fafc}
 <body>
 <div class="container">
   <h1>顧客管理系統</h1>
-  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px">資料版本 V12｜Google Sheet 自動同步｜離線快取</div>
+  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px"></div>
   
 
   <section class="card">
@@ -550,7 +564,7 @@ th{background:#f8fafc}
   <section class="card">
     <div class="card-title">② 客戶拜訪／聯絡記錄</div>
 
-    <div class="grid">
+    <div class="record-top-row">
       <div>
         <label for="recordDate">日期時間</label>
         <input id="recordDate" type="datetime-local">
@@ -567,10 +581,11 @@ th{background:#f8fafc}
           <option>其他</option>
         </select>
       </div>
-      <div class="full">
-        <label for="recordNote">記錄內容</label>
-        <textarea id="recordNote" placeholder="輸入拜訪內容、需求、報價、追蹤事項、承諾事項等……"></textarea>
-      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <label for="recordNote">記錄內容</label>
+      <textarea id="recordNote" placeholder="輸入拜訪內容、需求、報價、追蹤事項、承諾事項等……"></textarea>
     </div>
 
     <hr>
