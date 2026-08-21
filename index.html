@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>顧客管理系統</title>
+<title>顧客管理系統｜V25 Google Sheet歷史同步</title>
 
 <!-- Excel 讀取套件 SheetJS -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -25,17 +25,27 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <style>
 :root{
-  --bg:#f4f7fb;
-  --card:#ffffff;
-  --text:#1f2937;
-  --muted:#6b7280;
-  --line:#dbe2ea;
-  --primary:#2563eb;
-  --primary-dark:#1d4ed8;
-  --success:#15803d;
-  --danger:#dc2626;
-  --warning:#b45309;
-  --shadow:0 8px 24px rgba(15,23,42,.08);
+  --bg:#eef1f4;
+  --card:#f8f6f6;
+  --text:#4f5965;
+  --muted:#7a828c;
+  --line:#d8d4d8;
+
+  --primary:#7d93a8;
+  --primary-dark:#667f96;
+
+  --secondary-blue:#aab8c6;
+  --soft-blue:#dce4ea;
+
+  --pink:#c9a3ad;
+  --pink-dark:#b58d98;
+  --soft-pink:#eadde1;
+
+  --success:#8fa99a;
+  --danger:#b8898f;
+  --warning:#b7a07e;
+
+  --shadow:0 8px 24px rgba(80,88,100,.10);
   --radius:16px;
 }
 *{box-sizing:border-box}
@@ -98,15 +108,15 @@ input,select,textarea,button{
 }
 input,select,textarea{
   width:100%;
-  border:1px solid #cbd5e1;
+  border:1px solid #d2cfd4;
   border-radius:11px;
   padding:11px 12px;
-  background:#fff;
+  background:#f9f7f7;
   color:var(--text);
 }
 input:focus,select:focus,textarea:focus{
-  outline:2px solid rgba(37,99,235,.18);
-  border-color:var(--primary);
+  outline:2px solid rgba(125,147,168,.20);
+  border-color:#8fa3b5;
 }
 textarea{
   min-height:140px;
@@ -125,12 +135,12 @@ button,.button{
   gap:7px;
   text-decoration:none;
 }
-.btn-primary{background:var(--primary);color:#fff}
-.btn-primary:hover{background:var(--primary-dark)}
-.btn-secondary{background:#e8eefc;color:#1e40af}
-.btn-success{background:#dcfce7;color:#166534}
-.btn-danger{background:#fee2e2;color:#991b1b}
-.btn-gray{background:#eef2f7;color:#334155}
+.btn-primary{background:linear-gradient(135deg,#7d93a8,#8fa3b5);color:#fff}
+.btn-primary:hover{background:linear-gradient(135deg,#667f96,#7d93a8)}
+.btn-secondary{background:#e2e8ee;color:#1e40af}
+.btn-success{background:#e1e8e2;color:#166534}
+.btn-danger{background:#eadde1;color:#991b1b}
+.btn-gray{background:#e4e8ec;color:#334155}
 .actions{
   display:flex;
   flex-wrap:wrap;
@@ -146,9 +156,9 @@ button,.button{
   line-height:1.5;
 }
 .status.show{display:block}
-.status.ok{background:#dcfce7;color:#166534}
-.status.err{background:#fee2e2;color:#991b1b}
-.status.info{background:#dbeafe;color:#1e40af}
+.status.ok{background:#e1e8e2;color:#166534}
+.status.err{background:#eadde1;color:#991b1b}
+.status.info{background:#dce4ea;color:#1e40af}
 .customer-summary{
   display:grid;
   grid-template-columns:150px 1fr;
@@ -160,8 +170,8 @@ button,.button{
 .customer-summary .k{font-weight:800;color:#475569}
 .customer-summary .v{word-break:break-word}
 .badge{
-  background:#eff6ff;
-  color:#1d4ed8;
+  background:#e0e7ec;
+  color:#667f96;
   border-radius:999px;
   padding:5px 9px;
   font-size:12px;
@@ -178,7 +188,7 @@ button,.button{
   border:1px solid var(--line);
   border-radius:12px;
   overflow:hidden;
-  background:#f8fafc;
+  background:#f3f1f2;
 }
 .photo-item img{
   width:100%;
@@ -204,7 +214,7 @@ button,.button{
   border:1px solid var(--line);
   border-radius:12px;
   padding:12px;
-  background:#fafcff;
+  background:#f5f3f4;
 }
 .record-head{
   display:flex;
@@ -223,7 +233,7 @@ details{
   border:1px solid var(--line);
   border-radius:12px;
   padding:10px 12px;
-  background:#fafcff;
+  background:#f5f3f4;
 }
 summary{cursor:pointer;font-weight:800}
 table{
@@ -378,20 +388,20 @@ th{background:#f8fafc}
 }
 .customer-search-item:hover,
 .customer-search-item:active{
-  background:#eff6ff;
+  background:#e0e7ec;
 }
 .customer-search-main{
   font-weight:800;
-  color:#1f2937;
+  color:#4f5965;
 }
 .customer-search-sub{
   margin-top:3px;
-  color:#64748b;
+  color:#7a828c;
   font-size:12px;
 }
 .customer-search-empty{
   padding:12px;
-  color:#64748b;
+  color:#7a828c;
   font-size:13px;
 }
 
@@ -404,7 +414,7 @@ th{background:#f8fafc}
 
 .customer-menu-wrap{position:relative;margin-top:12px}
 .customer-menu-toggle{
-  width:100%;background:#eef2f7;color:#1e293b;border:1px solid #d8e0ea;
+  width:100%;background:#e4e8ec;color:#1e293b;border:1px solid #d8e0ea;
   border-radius:12px;padding:12px 14px;font-weight:800;
   display:flex;align-items:center;justify-content:space-between
 }
@@ -412,11 +422,11 @@ th{background:#f8fafc}
 .customer-menu-toggle.open .customer-menu-arrow{transform:rotate(180deg)}
 .customer-menu{
   position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:9997;
-  background:#fff;border:1px solid var(--line);border-radius:12px;
+  background:#f9f7f7;border:1px solid var(--line);border-radius:12px;
   box-shadow:0 14px 30px rgba(15,23,42,.16);overflow:hidden
 }
 .customer-menu-item{
-  width:100%;border-radius:0;background:#fff;color:#1f2937;
+  width:100%;border-radius:0;background:#f9f7f7;color:#4f5965;
   justify-content:flex-start;padding:13px 14px;border-bottom:1px solid #eef2f7
 }
 .customer-menu-item:last-child{border-bottom:0}
@@ -426,42 +436,28 @@ th{background:#f8fafc}
 
 .customer-search-toolbar{
   display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr);
   gap:10px;
   align-items:start;
 }
 .customer-search-toolbar #customerSearch{
   min-width:0;
 }
-.customer-search-toolbar .customer-menu-wrap{
-  margin-top:0;
-  min-width:180px;
-}
-.customer-search-toolbar .customer-menu-toggle{
-  width:100%;
-  white-space:nowrap;
-}
+
+
 @media(max-width:700px){
   .customer-search-toolbar{
     grid-template-columns:minmax(0,1fr) auto;
     gap:8px;
   }
-  .customer-search-toolbar .customer-menu-wrap{
-    min-width:150px;
-  }
+  
 }
 @media(max-width:480px){
   .customer-search-toolbar{
     grid-template-columns:minmax(0,1fr) 132px;
   }
-  .customer-search-toolbar .customer-menu-wrap{
-    min-width:0;
-  }
-  .customer-search-toolbar .customer-menu-toggle{
-    padding-left:10px;
-    padding-right:10px;
-    font-size:13px;
-  }
+  
+  
 }
 
 
@@ -478,41 +474,395 @@ th{background:#f8fafc}
   }
 }
 
+
+.main-title{
+  text-align:center;
+  width:100%;
+}
+
+.record-action-row{
+  display:grid;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+  gap:9px;
+  margin-top:12px;
+  align-items:stretch;
+}
+
+.record-more-wrap{
+  position:relative;
+}
+
+.record-more-toggle,
+.record-save-btn{
+  width:100%;
+  height:100%;
+  min-height:44px;
+}
+
+.record-more-toggle{
+  background:#e4e8ec;
+  color:#1e293b;
+  border:1px solid #d8e0ea;
+  border-radius:11px;
+  padding:11px 13px;
+  font-weight:800;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+
+.record-more-arrow{
+  font-size:12px;
+  transition:transform .2s ease;
+}
+
+.record-more-toggle.open .record-more-arrow{
+  transform:rotate(180deg);
+}
+
+.record-more-menu{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:calc(100% + 6px);
+  z-index:9997;
+  background:#f9f7f7;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:0 14px 30px rgba(15,23,42,.16);
+  overflow:hidden;
+}
+
+.record-more-item{
+  width:100%;
+  border-radius:0;
+  background:#f9f7f7;
+  color:#4f5965;
+  justify-content:flex-start;
+  padding:13px 14px;
+  border-bottom:1px solid #eef2f7;
+}
+
+.record-more-item:last-child{
+  border-bottom:0;
+}
+
+.record-more-item:hover,
+.record-more-item:active{
+  background:#f3f1f2;
+}
+
+@media(max-width:520px){
+  .record-action-row{
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+    gap:8px;
+  }
+  .record-more-toggle,
+  .record-save-btn{
+    font-size:13px;
+    padding-left:10px;
+    padding-right:10px;
+  }
+}
+
+
+.customer-search-toolbar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:10px;
+  align-items:center;
+}
+.customer-status-stack{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  align-items:stretch;
+  min-width:92px;
+}
+.customer-status-stack .badge{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  white-space:nowrap;
+}
+@media(max-width:520px){
+  .customer-search-toolbar{
+    grid-template-columns:minmax(0,1fr) 92px;
+    gap:8px;
+  }
+  .customer-status-stack{
+    min-width:0;
+  }
+  .customer-status-stack .badge{
+    font-size:11px;
+    padding:5px 6px;
+  }
+}
+
+
+/* ===== 墨蘭迪藍 × 柔霧粉主題 ===== */
+body{
+  background:
+    linear-gradient(180deg,#eef1f4 0%,#f2edef 100%);
+}
+
+.card{
+  background:rgba(249,247,247,.96);
+  border-color:#ddd7da;
+}
+
+h1,.card-title{
+  color:#586b7d;
+}
+
+input,select,textarea{
+  background:#fbf9f9;
+  border-color:#d7d2d6;
+  color:#505a65;
+}
+
+input::placeholder,
+textarea::placeholder{
+  color:#9b969b;
+}
+
+#syncStatus{
+  background:#eadde1;
+  color:#96707a;
+}
+
+#customerCount{
+  background:#dce4ea;
+  color:#63778a;
+}
+
+.customer-search-popup,
+.customer-menu,
+.record-more-menu{
+  background:rgba(249,247,247,.98);
+  border-color:#d9d4d8;
+  box-shadow:0 14px 30px rgba(90,85,95,.14);
+}
+
+.customer-search-item:hover,
+.customer-search-item:active,
+.customer-menu-item:hover,
+.customer-menu-item:active,
+.record-more-item:hover,
+.record-more-item:active{
+  background:#ece5e8;
+}
+
+.record-more-toggle{
+  background:#e7e1e3;
+  color:#75636b;
+  border-color:#d7cfd3;
+}
+
+.record-more-toggle.open{
+  background:#ded2d7;
+}
+
+.status.ok{
+  background:#e4e8e3;
+  color:#6f8878;
+}
+
+.status.err{
+  background:#eadde1;
+  color:#9b7079;
+}
+
+.status.info{
+  background:#dfe6eb;
+  color:#667b8e;
+}
+
+.photo-item{
+  background:#f3eff1;
+  border-color:#ddd5d9;
+}
+
+table th{
+  background:#e8e3e5;
+  color:#66717c;
+}
+
+table td{
+  background:#faf8f8;
+}
+
+.customer-summary{
+  border-top-color:#ddd7da;
+}
+
+.record{
+  background:#f6f2f3;
+  border-color:#ddd6da;
+}
+
+.zoom-control{
+  background:rgba(95,108,121,.72);
+}
+
+.zoom-control button{
+  background:rgba(244,237,239,.96);
+  color:#5d6d7c;
+}
+
+
+.record-more-wrap{
+  position:relative;
+  z-index:30;
+}
+.record-more-menu{
+  z-index:10050!important;
+  pointer-events:auto!important;
+}
+.record-more-toggle{
+  position:relative;
+  z-index:10051;
+  cursor:pointer;
+  pointer-events:auto!important;
+}
+
+
+.record-more-details{
+  position:relative;
+  width:100%;
+}
+
+.record-more-summary{
+  list-style:none;
+  cursor:pointer;
+  user-select:none;
+  width:100%;
+  min-height:44px;
+  border:1px solid #d7cfd3;
+  border-radius:11px;
+  padding:11px 13px;
+  background:#e7e1e3;
+  color:#75636b;
+  font-weight:800;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+
+.record-more-summary::-webkit-details-marker{
+  display:none;
+}
+
+.record-more-details[open] .record-more-summary span{
+  transform:rotate(180deg);
+}
+
+.record-more-native-menu{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:calc(100% + 6px);
+  z-index:20000;
+  background:#f9f7f7;
+  border:1px solid #d9d4d8;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 14px 30px rgba(90,85,95,.16);
+}
+
+.address-label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.map-mini-btn{
+  width:auto;
+  min-width:44px;
+  padding:4px 8px;
+  border-radius:999px;
+  border:1px solid #b9c7d3;
+  background:#dce4ea;
+  color:#60788d;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.2;
+}
+
+.map-mini-btn:active{
+  transform:scale(.97);
+  background:#d1dce4;
+}
+
+
+.customer-search-popup{
+  z-index:30000!important;
+  pointer-events:auto!important;
+}
+.customer-search-wrap{
+  position:relative;
+  z-index:100;
+}
+.customer-search-item{
+  pointer-events:auto!important;
+}
+
+
+.customer-search-popup{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  top:calc(100% + 6px)!important;
+  z-index:50000!important;
+  max-height:360px!important;
+  overflow-y:auto!important;
+  display:block;
+}
+.customer-search-popup.hidden-ui-popup{
+  display:none!important;
+}
+.customer-search-item{
+  display:block!important;
+  width:100%!important;
+  text-align:left!important;
+  border:0!important;
+  border-bottom:1px solid #eee8eb!important;
+  border-radius:0!important;
+  padding:11px 12px!important;
+  background:#fbf9f9!important;
+  color:#4f5965!important;
+  cursor:pointer!important;
+}
+.customer-search-item:hover,
+.customer-search-item:active{
+  background:#ece5e8!important;
+}
+
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
 
 <body>
 <div class="container">
-  <h1>顧客管理系統</h1>
-  <div style="font-size:12px;color:#64748b;margin:-2px 0 10px"></div>
+  <h1 class="main-title">顧客管理系統</h1>
+  <div style="font-size:12px;color:#7a828c;margin:-2px 0 10px"></div>
   
 
   <section class="card">
     <div class="card-title">
-      <span>① 客戶資料庫</span>
-      <span class="badge" id="customerCount">730 位客戶</span>
-      <span class="badge" id="syncStatus">等待同步</span>
-    </div>
+</div>
 
     <div class="grid">
       
 
       <div class="customer-search-wrap">
         <div class="customer-search-toolbar">
-          <input id="customerSearch" type="search" placeholder="搜尋客戶編號或客戶簡稱" autocomplete="off">
+          <input id="customerSearch" type="search" placeholder="輸入客戶編號、簡稱、地址或電話搜尋" autocomplete="off">
 
-          <div class="customer-menu-wrap">
-            <button type="button" class="customer-menu-toggle" id="customerMenuToggle">
-              客戶資料操作
-              <span class="customer-menu-arrow">▼</span>
-            </button>
-
-            <div class="customer-menu hidden-ui-popup" id="customerMenu">
-              <button class="customer-menu-item" id="showAddCustomer">＋ 手動新增客戶</button>
-              <button class="customer-menu-item" id="exportBackup">匯出修改後的 HTML 檔</button>
-              <button class="customer-menu-item danger" id="clearCustomers">清除客戶資料</button>
-            </div>
+          <div class="customer-status-stack">
+            <span class="badge" id="customerCount">730 位客戶</span>
+            <span class="badge" id="syncStatus">等待同步</span>
           </div>
         </div>
 
@@ -526,7 +876,11 @@ th{background:#f8fafc}
     <div class="customer-summary" id="customerSummary">
       <div class="k">客戶編號</div><div class="v" id="sCode">－</div>
       <div class="k">客戶簡稱</div><div class="v" id="sName">－</div>
-      <div class="k">公司地址</div><div class="v" id="sAddress">－</div>
+      <div class="k address-label">
+        <span>公司地址</span>
+        <button type="button" id="openGoogleMap" class="map-mini-btn" title="用 Google Maps 開啟地址">地圖</button>
+      </div>
+      <div class="v" id="sAddress">－</div>
       <div class="k">聯絡人／電話</div><div class="v" id="sContact">－</div>
     </div>
 
@@ -600,10 +954,16 @@ th{background:#f8fafc}
     <div class="small">可直接拍照，或從手機相簿選擇一張或多張照片。</div>
     <div class="photo-wrap" id="photoPreview"></div>
 
-    <div class="actions">
-      <button class="btn-primary" id="saveRecord">儲存並上傳記錄</button>
-      <button class="btn-success" id="retryPendingUpload">重新上傳未完成記錄</button>
-      <button class="btn-gray" id="clearRecordForm">清空輸入</button>
+    <div class="record-action-row">
+      <details class="record-more-details" id="recordMoreDetails">
+        <summary class="record-more-summary">其他操作 <span>▼</span></summary>
+        <div class="record-more-native-menu">
+          <button class="record-more-item" id="retryPendingUpload" type="button">重新上傳未完成記錄</button>
+          <button class="record-more-item" id="clearRecordForm" type="button">清空輸入</button>
+        </div>
+      </details>
+
+      <button class="btn-primary record-save-btn" id="saveRecord" type="button">儲存並上傳記錄</button>
     </div>
     <div id="recordStatus" class="status"></div>
   </section>
@@ -786,12 +1146,7 @@ const $ = id => document.getElementById(id);
 
 let lastCustomerSyncAttempt = 0;
 
-function retryCustomerSyncIfNeeded(){
-  const now = Date.now();
-  if (now - lastCustomerSyncAttempt < 60000) return;
-  lastCustomerSyncAttempt = now;
-  syncCustomersFromGoogleSheet();
-}
+
 
 const CUSTOMER_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
 
@@ -834,62 +1189,93 @@ function normalizeSyncedCustomers(list) {
     });
 }
 
-async function syncCustomersFromGoogleSheet() {
-  const status = $('syncStatus');
+async function syncCustomersFromGoogleSheet(){
+  const status = document.getElementById('syncStatus');
 
-  if (status) status.textContent = '同步中…';
+  if(status) status.textContent = '同步中…';
 
-  try {
-    const separator = CUSTOMER_SYNC_URL.indexOf('?') >= 0 ? '&' : '?';
-    const url = CUSTOMER_SYNC_URL + separator + '_=' + Date.now();
+  try{
+    const url = CUSTOMER_SYNC_URL + '?t=' + Date.now();
 
     const response = await fetch(url, {
       method: 'GET',
       cache: 'no-store'
     });
 
-    if (!response.ok) {
+    if(!response.ok){
       throw new Error('HTTP ' + response.status);
     }
 
     const data = await response.json();
 
-    if (!data || data.ok !== true || !Array.isArray(data.customers)) {
-      throw new Error(data && data.error ? data.error : 'Google Sheet 回傳格式不正確');
+    if(!data || data.ok !== true || !Array.isArray(data.customers)){
+      throw new Error(data && data.error ? data.error : '同步資料格式錯誤');
     }
 
-    const synced = normalizeSyncedCustomers(data.customers);
+    const incoming = normalizeSyncedCustomers(data.customers);
 
-    if (!synced.length && customers.length) {
-      throw new Error('Google Sheet 客戶資料為空，保留目前快取');
+    if(!incoming.length){
+      throw new Error('Google Sheet 沒有客戶資料');
     }
 
-    customers = synced;
+    const byKey = new Map();
 
-    try {
+    customers.forEach(function(c){
+      const key =
+        String(c.code || '').trim() + '|' +
+        String(c.name || '').trim();
+      byKey.set(key, c);
+    });
+
+    incoming.forEach(function(c){
+      const key =
+        String(c.code || '').trim() + '|' +
+        String(c.name || '').trim();
+
+      const old = byKey.get(key);
+
+      if(old){
+        byKey.set(key, {
+          id: old.id || c.id,
+          code: c.code || old.code || '',
+          name: c.name || old.name || '',
+          address: c.address || old.address || '',
+          contact: c.contact || old.contact || ''
+        });
+      }else{
+        byKey.set(key, c);
+      }
+    });
+
+    customers = Array.from(byKey.values());
+
+    try{
       localStorage.setItem(STORE.customers, JSON.stringify(customers));
-      localStorage.setItem('crm_customers_last_sync_v1', new Date().toISOString());
-    } catch (storageErr) {
-      console.warn('客戶快取儲存失敗', storageErr);
-    }
+      localStorage.setItem('crm_sheet_customer_count_v2', String(incoming.length));
+      localStorage.setItem('crm_customers_last_sync_v2', new Date().toISOString());
+    }catch(e){}
 
-    selectedCustomerId = '';
-    if ($('customerSearch')) $('customerSearch').value = '';
-
+    migrateRecordCustomerLinks();
     renderCustomers();
 
-    if (status) status.textContent = '✓ 已同步 ' + customers.length + ' 筆';
+    if(status){
+      status.textContent = '✓ 同步 ' + incoming.length + ' 筆';
+    }
+
+    const input = document.getElementById('customerSearch');
+    if(input && input.value){
+      renderCustomerSearchPopup();
+    }
 
     return true;
 
-  } catch (err) {
-    console.error('客戶資料同步失敗：', err);
+  }catch(err){
+    console.error('Google Sheet 同步失敗', err);
 
-    if (status) {
-      status.textContent = '離線資料 ' + customers.length + ' 筆';
+    if(status){
+      status.textContent = '離線 ' + customers.length + ' 筆';
     }
 
-    // Google Sheet 失敗時不清空資料，繼續使用手機快取／內建資料。
     renderCustomers();
     return false;
   }
@@ -971,6 +1357,23 @@ function renderCustomers(){
   renderSelectedCustomer();
 }
 
+
+$('openGoogleMap').addEventListener('click', function(e){
+  e.preventDefault();
+  e.stopPropagation();
+
+  const c = getSelectedCustomer();
+  const address = c && c.address ? String(c.address).trim() : '';
+
+  if(!address){
+    alert('這位客戶目前沒有公司地址資料。');
+    return;
+  }
+
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
+  window.open(url, '_blank');
+});
+
 function renderSelectedCustomer(){
   const c = getSelectedCustomer();
 
@@ -988,103 +1391,264 @@ function getSelectedCustomer(){
 }
 
 function renderCustomerSearchPopup(){
-  const popup = $('customerSearchPopup');
-  const keyword = normalize($('customerSearch').value).toLowerCase();
+  const input = document.getElementById('customerSearch');
+  const popup = document.getElementById('customerSearchPopup');
+
+  if(!input || !popup) return;
+
+  const keyword = String(input.value || '').trim().toLowerCase();
 
   if(!keyword){
-    popup.classList.add('hidden-ui-popup');
     popup.innerHTML = '';
+    popup.classList.add('hidden-ui-popup');
     return;
   }
 
   const matches = customers
-    .slice()
-    .sort(codeCompare)
-    .filter(c=>{
-      return normalize(c.code).toLowerCase().includes(keyword)
-        || normalize(c.name).toLowerCase().includes(keyword);
+    .filter(function(c){
+      const code = String(c.code || '').toLowerCase();
+      const name = String(c.name || '').toLowerCase();
+      const address = String(c.address || '').toLowerCase();
+      const contact = String(c.contact || '').toLowerCase();
+
+      return code.includes(keyword)
+        || name.includes(keyword)
+        || address.includes(keyword)
+        || contact.includes(keyword);
     })
-    .slice(0,50);
+    .slice(0, 80);
 
   if(!matches.length){
-    popup.innerHTML = '<div class="customer-search-empty">找不到符合的客戶</div>';
+    popup.innerHTML =
+      '<div class="customer-search-empty">找不到符合的客戶｜目前載入 ' +
+      customers.length +
+      ' 筆</div>';
+
     popup.classList.remove('hidden-ui-popup');
     return;
   }
 
-  popup.innerHTML = matches.map(c=>`
-    <div class="customer-search-item" data-customer-id="${escapeHtml(c.id)}">
-      <div class="customer-search-main">${escapeHtml(c.code)} ｜ ${escapeHtml(c.name)}</div>
-      <div class="customer-search-sub">${escapeHtml(c.address || '')}${c.contact ? ' ｜ ' + escapeHtml(c.contact) : ''}</div>
-    </div>
-  `).join('');
+  popup.innerHTML = matches.map(function(c){
+    const sub = [c.address || '', c.contact || '']
+      .filter(Boolean)
+      .join(' ｜ ');
+
+    return '<button type="button" class="customer-search-item" data-id="' +
+      escapeHtml(c.id) +
+      '">' +
+      '<div class="customer-search-main">' +
+      escapeHtml(c.code || '') +
+      (c.code && c.name ? ' ｜ ' : '') +
+      escapeHtml(c.name || '') +
+      '</div>' +
+      (sub
+        ? '<div class="customer-search-sub">' + escapeHtml(sub) + '</div>'
+        : '') +
+      '</button>';
+  }).join('');
 
   popup.classList.remove('hidden-ui-popup');
 
-  popup.querySelectorAll('.customer-search-item').forEach(item=>{
-    item.addEventListener('click', ()=>{
-      const id = item.getAttribute('data-customer-id');
-      const c = customers.find(x=>x.id===id);
+  popup.querySelectorAll('.customer-search-item').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+
+      const id = this.getAttribute('data-id');
+      const c = customers.find(function(x){ return x.id === id; });
+
       if(!c) return;
 
       selectedCustomerId = c.id;
-      if($('customerSelect')){
-        let opt = Array.from($('customerSelect').options).find(function(o){ return o.value === c.id; });
-        if(!opt){
-          opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = (c.code || '') + ' ｜ ' + (c.name || '');
-          $('customerSelect').appendChild(opt);
-        }
-        $('customerSelect').value = c.id;
-      }
-      $('customerSearch').value = `${c.code} ｜ ${c.name}`;
+      input.value =
+        (c.code || '') +
+        ((c.code && c.name) ? ' ｜ ' : '') +
+        (c.name || '');
+
       popup.classList.add('hidden-ui-popup');
+
       $('sCode').textContent = c.code || '－';
       $('sName').textContent = c.name || '－';
       $('sAddress').textContent = c.address || '－';
       $('sContact').textContent = c.contact || '－';
+
       renderRecords();
     });
   });
 }
 
-function renderRecords(){
+
+
+
+
+function customerStableKey(c){
+  if(!c) return '';
+  const code = String(c.code || '').trim();
+  const name = String(c.name || '').trim();
+  if(code) return 'code:' + code;
+  return 'name:' + name;
+}
+
+function migrateRecordCustomerLinks(){
+  let changed = false;
+
+  records.forEach(function(r){
+    // 已有 stable key 就保留
+    if(r.customerKey) return;
+
+    let c = null;
+
+    if(r.customerId){
+      c = customers.find(function(x){ return x.id === r.customerId; }) || null;
+    }
+
+    if(c){
+      r.customerKey = customerStableKey(c);
+      changed = true;
+    }
+  });
+
+  if(changed){
+    try{
+      localStorage.setItem(STORE.records, JSON.stringify(records));
+    }catch(e){}
+  }
+}
+
+
+async function fetchCustomerHistoryFromGoogleSheet(customer){
+  if(!customer) return [];
+
+  try{
+    const params = new URLSearchParams({
+      action: 'records',
+      customerCode: String(customer.code || ''),
+      customerName: String(customer.name || ''),
+      t: String(Date.now())
+    });
+
+    const response = await fetch(CUSTOMER_SYNC_URL + '?' + params.toString(), {
+      method: 'GET',
+      cache: 'no-store'
+    });
+
+    if(!response.ok){
+      throw new Error('HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+
+    if(!data || data.ok !== true || !Array.isArray(data.records)){
+      throw new Error(data && data.error ? data.error : '歷史紀錄格式錯誤');
+    }
+
+    return data.records.map(function(r){
+      return {
+        id: r.recordId || ('sheet_' + String(r.uploadTime || '') + '_' + Math.random()),
+        customerId: customer.id,
+        customerKey: customerStableKey(customer),
+        customerCode: customer.code || '',
+        customerName: customer.name || '',
+        recordDate: r.recordDate || r.uploadTime || '',
+        recordType: r.recordType || '',
+        note: r.note || '',
+        photos: Array.isArray(r.photos) ? r.photos : [],
+        uploaded: true,
+        source: 'googleSheet',
+        createdAt: r.uploadTime || r.recordDate || ''
+      };
+    });
+
+  }catch(err){
+    console.warn('讀取 Google Sheet 歷史紀錄失敗：', err);
+    return [];
+  }
+}
+
+function mergeHistoryRecords(localItems, sheetItems){
+  const map = new Map();
+
+  (localItems || []).forEach(function(r){
+    const key = r.id || (
+      String(r.recordDate || '') + '|' +
+      String(r.recordType || '') + '|' +
+      String(r.note || '')
+    );
+    map.set(key, r);
+  });
+
+  (sheetItems || []).forEach(function(r){
+    const key = r.id || (
+      String(r.recordDate || '') + '|' +
+      String(r.recordType || '') + '|' +
+      String(r.note || '')
+    );
+
+    if(!map.has(key)){
+      map.set(key, r);
+    }
+  });
+
+  return Array.from(map.values());
+}
+
+async function renderRecords(){
   const c = getSelectedCustomer();
   const list = $('recordList');
+
   if(!c){
     list.innerHTML = '<div class="small">選擇客戶後會顯示該客戶的歷史記錄。</div>';
     $('recordCount').textContent = '0 筆';
     return;
   }
 
-  const items = records
-    .filter(r=>r.customerId===c.id)
-    .sort((a,b)=>new Date(b.recordDate)-new Date(a.recordDate));
+  list.innerHTML = '<div class="small">正在讀取歷史記錄…</div>';
 
-  $('recordCount').textContent = `${items.length} 筆`;
+  const key = customerStableKey(c);
+
+  const localItems = records.filter(function(r){
+    if(r.customerKey && r.customerKey === key) return true;
+    if(r.customerId && r.customerId === c.id) return true;
+    if(c.code && r.customerCode && String(r.customerCode).trim() === String(c.code).trim()) return true;
+    if(!c.code && c.name && r.customerName && String(r.customerName).trim() === String(c.name).trim()) return true;
+    return false;
+  });
+
+  const sheetItems = await fetchCustomerHistoryFromGoogleSheet(c);
+  const items = mergeHistoryRecords(localItems, sheetItems)
+    .sort(function(a,b){
+      return new Date(b.recordDate || b.createdAt) - new Date(a.recordDate || a.createdAt);
+    });
+
+  $('recordCount').textContent = items.length + ' 筆';
 
   if(!items.length){
     list.innerHTML = '<div class="small">此客戶目前沒有歷史記錄。</div>';
     return;
   }
 
-  list.innerHTML = items.map(r=>`
+  list.innerHTML = items.map(function(r){
+    return `
     <article class="record">
       <div class="record-head">
         <div>
-          <div class="record-time">${escapeHtml(formatDateTime(r.recordDate))}</div>
-          <div class="record-meta">${escapeHtml(r.recordType)} ${r.uploaded ? '｜✓ 已上傳 Google Sheet' : '｜⚠ 尚未上傳'}</div>
+          <div class="record-time">${escapeHtml(formatDateTime(r.recordDate || r.createdAt))}</div>
+          <div class="record-meta">
+            ${escapeHtml(r.recordType || '')}
+            ${r.source === 'googleSheet' ? '｜☁ Google Sheet' : (r.uploaded ? '｜✓ 已上傳' : '｜⚠ 本機未上傳')}
+          </div>
         </div>
-        <button class="btn-danger" onclick="deleteRecord('${r.id}')">刪除</button>
+        ${r.source === 'googleSheet' ? '' : `<button class="btn-danger" onclick="deleteRecord('${r.id}')">刪除</button>`}
       </div>
       <div class="record-note">${escapeHtml(r.note || '')}</div>
-      ${r.photos?.length ? `
+      ${r.photos && r.photos.length ? `
         <div class="photo-wrap">
-          ${r.photos.map(p=>`<div class="photo-item"><img src="${p}" alt="記錄照片"></div>`).join('')}
+          ${r.photos.map(function(p){
+            return `<div class="photo-item"><img src="${escapeHtml(p)}" alt="記錄照片"></div>`;
+          }).join('')}
         </div>` : ''}
-    </article>
-  `).join('');
+    </article>`;
+  }).join('');
 }
 
 function escapeHtml(s){
@@ -1426,28 +1990,6 @@ $('customerSelect').addEventListener('change', function(){
   selectedCustomerId = $('customerSelect').value || '';
   renderSelectedCustomer();
 });
-$('customerSearch').addEventListener('focus', function(){
-  renderCustomerSearchPopup();
-  retryCustomerSyncIfNeeded();
-});
-
-$('customerMenuToggle').addEventListener('click', function(e){
-  e.stopPropagation();
-  const menu = $('customerMenu');
-  const btn = $('customerMenuToggle');
-  const isHidden = menu.classList.contains('hidden-ui-popup');
-  menu.classList.toggle('hidden-ui-popup', !isHidden);
-  btn.classList.toggle('open', isHidden);
-});
-$('customerMenu').addEventListener('pointerdown', function(e){ e.stopPropagation(); });
-document.addEventListener('pointerdown', function(e){
-  const wrap = document.querySelector('.customer-menu-wrap');
-  if(wrap && !wrap.contains(e.target)){
-    $('customerMenu').classList.add('hidden-ui-popup');
-    $('customerMenuToggle').classList.remove('open');
-  }
-}, {passive:true});
-
 document.addEventListener('pointerdown', e=>{
   const wrap = document.querySelector('.customer-search-wrap');
   const popup = $('customerSearchPopup');
@@ -1455,91 +1997,6 @@ document.addEventListener('pointerdown', e=>{
     popup.classList.add('hidden-ui-popup');
   }
 }, {passive:true});
-$('customerSearch').addEventListener('input', renderCustomerSearchPopup);
-
-$('showAddCustomer').addEventListener('click',()=>{
-  $('customerMenu').classList.add('hidden-ui-popup');
-  $('customerMenuToggle').classList.remove('open');
-  $('addCustomerPanel').classList.remove('hidden');
-  $('newCode').focus();
-});
-$('cancelAddCustomer').addEventListener('click',()=>{
-  $('addCustomerPanel').classList.add('hidden');
-});
-$('saveNewCustomer').addEventListener('click',()=>{
-  const code = normalize($('newCode').value);
-  const name = normalize($('newName').value);
-  const address = normalize($('newAddress').value);
-  const contact = normalize($('newContact').value);
-
-  if(!code || !name){
-    alert('客戶編號與客戶簡稱為必填。');
-    return;
-  }
-  if(customers.some(c=>normalize(c.code)===code)){
-    alert('此客戶編號已存在，請勿重複新增。');
-    return;
-  }
-
-  const c = {
-    id: crypto.randomUUID ? crypto.randomUUID() : 'c_'+Date.now(),
-    code,name,address,contact
-  };
-  customers.push(c);
-  saveCustomers();
-  selectedCustomerId = c.id;
-  $('customerSelect').value = c.id;
-  renderSelectedCustomer();
-
-  ['newCode','newName','newAddress','newContact'].forEach(id=>$(id).value='');
-  $('addCustomerPanel').classList.add('hidden');
-});
-
-$('clearCustomers').addEventListener('click',()=>{
-  $('customerMenu').classList.add('hidden-ui-popup');
-  $('customerMenuToggle').classList.remove('open');
-  if(!confirm('確定要清除本機全部客戶資料？歷史記錄不會一併刪除。')) return;
-  customers = [];
-  saveCustomers();
-});
-
-$('exportBackup').addEventListener('click',()=>{
-  $('customerMenu').classList.add('hidden-ui-popup');
-  $('customerMenuToggle').classList.remove('open');
-  const embeddedData = {
-    customers,
-    records,
-    gasUrl: normalize($('gasUrl').value),
-    exportedAt: new Date().toISOString()
-  };
-
-  let source = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-
-  source = source.replace(
-    /<script id="crmEmbeddedData" type="application\/json">[\s\S]*?<\/script>/g,
-    ''
-  );
-
-  const safeJson = JSON.stringify(embeddedData)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
-
-  const embeddedTag =
-    '<script id="crmEmbeddedData" type="application/json">' +
-    safeJson +
-    '<\/script>';
-
-  source = source.replace('</body>', embeddedTag + '\n</body>');
-
-  const blob = new Blob([source], {type:'text/html;charset=utf-8'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `顧客管理系統_${new Date().toISOString().slice(0,10)}.html`;
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-});
-
 async function handlePhotoFiles(e){
   const files = Array.from(e.target.files || []);
   for(const f of files){
@@ -1609,6 +2066,9 @@ $('saveRecord').addEventListener('click', async ()=>{
   const record = {
     id: (crypto.randomUUID ? crypto.randomUUID() : 'r_'+Date.now()),
     customerId: c.id,
+    customerKey: customerStableKey(c),
+    customerCode: c.code || '',
+    customerName: c.name || '',
     recordDate: $('recordDate').value || new Date().toISOString(),
     recordType: $('recordType').value,
     note: note,
@@ -1655,6 +2115,29 @@ function clearRecordForm(){
   setNow();
 }
 $('clearRecordForm').addEventListener('click',clearRecordForm);
+
+function closeNativeRecordMenu(){
+  const d = document.getElementById('recordMoreDetails');
+  if(d) d.removeAttribute('open');
+}
+
+$('retryPendingUpload').addEventListener('click', function(){
+  setTimeout(closeNativeRecordMenu, 50);
+});
+
+$('clearRecordForm').addEventListener('click', function(){
+  setTimeout(closeNativeRecordMenu, 50);
+});
+
+// 點選「重新上傳未完成記錄」後收合
+
+
+// 點選「清空輸入」後收合
+
+
+// 點畫面其他位置時收合
+
+
 
 $('retryPendingUpload').addEventListener('click', async ()=>{
   hideStatus($('recordStatus'));
@@ -1720,9 +2203,27 @@ $('gasUrl').addEventListener('change',()=>{
 async function uploadRecord(record){
   const url = 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
 
-  const c = customers.find(function(x){
+  let c = customers.find(function(x){
     return x.id === record.customerId;
   });
+
+  if(!c && record.customerKey){
+    c = customers.find(function(x){
+      return customerStableKey(x) === record.customerKey;
+    });
+  }
+
+  if(!c && record.customerCode){
+    c = customers.find(function(x){
+      return String(x.code || '').trim() === String(record.customerCode || '').trim();
+    });
+  }
+
+  if(!c && record.customerName){
+    c = customers.find(function(x){
+      return String(x.name || '').trim() === String(record.customerName || '').trim();
+    });
+  }
 
   if(!c){
     throw new Error('找不到此記錄對應的客戶資料');
@@ -1854,42 +2355,71 @@ function hideZoomControl(){
   clearTimeout(zoomHideTimer);
 }
 
-$('zoomOut').addEventListener('click', e=>{
+$('zoomOut') && $('zoomOut').addEventListener('click', e=>{
   e.stopPropagation();
   zoomLevel -= ZOOM_STEP;
   applyZoom();
   setTimeout(hideZoomControl, 500);
 });
 
-$('zoomIn').addEventListener('click', e=>{
+$('zoomIn') && $('zoomIn').addEventListener('click', e=>{
   e.stopPropagation();
   zoomLevel += ZOOM_STEP;
   applyZoom();
   setTimeout(hideZoomControl, 500);
 });
 
-$('zoomReset').addEventListener('click', e=>{
+$('zoomReset') && $('zoomReset').addEventListener('click', e=>{
   e.stopPropagation();
   zoomLevel = 1;
   applyZoom();
   setTimeout(hideZoomControl, 500);
 });
 
-$('zoomControl').addEventListener('pointerdown', e=>e.stopPropagation());
+$('zoomControl') && $('zoomControl').addEventListener('pointerdown', e=>e.stopPropagation());
 document.addEventListener('pointerdown', e=>{
   if(!$('zoomControl').contains(e.target)) hideZoomControl();
 }, {passive:true});
 
-applyZoom();
-showZoomControl();
+document.addEventListener('DOMContentLoaded', function(){
 
-verifyBuiltInCustomerData();
-setNow();
-renderCustomers();
-renderPhotoPreview();
+  // 核心功能先啟動：客戶資料、搜尋、同步
+  try{
+    verifyBuiltInCustomerData();
+    migrateRecordCustomerLinks();
+    renderCustomers();
 
-// 開啟 CRM 後自動向 Google Sheet 取得最新客戶主檔。
-syncCustomersFromGoogleSheet();
+    const input = document.getElementById('customerSearch');
+    const popup = document.getElementById('customerSearchPopup');
+
+    if(input){
+      input.addEventListener('input', renderCustomerSearchPopup);
+      input.addEventListener('keyup', renderCustomerSearchPopup);
+      input.addEventListener('focus', renderCustomerSearchPopup);
+    }
+
+    document.addEventListener('click', function(e){
+      const wrap = document.querySelector('.customer-search-wrap');
+      if(wrap && popup && !wrap.contains(e.target)){
+        popup.classList.add('hidden-ui-popup');
+      }
+    });
+
+    // 立即同步，不再等其他 UI 初始化
+    syncCustomersFromGoogleSheet();
+
+  }catch(coreErr){
+    console.error('CRM 核心啟動失敗：', coreErr);
+    const sync = document.getElementById('syncStatus');
+    if(sync) sync.textContent = '啟動錯誤';
+  }
+
+  // 次要功能即使失敗，也不能阻止搜尋與同步
+  try{ setNow(); }catch(e){ console.warn(e); }
+  try{ renderPhotoPreview(); }catch(e){ console.warn(e); }
+  try{ applyZoom(); showZoomControl(); }catch(e){ console.warn(e); }
+
+});
 </script>
 </body>
 </html>
