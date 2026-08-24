@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>顧客管理系統｜V29 JSONP同步修正版</title>
+<title>顧客管理系統｜V30 Google Drive照片顯示修正版</title>
 
 <!-- Excel 讀取套件 SheetJS -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -845,6 +845,24 @@ table td{
   font-size:13px!important;
 }
 
+
+.history-photo-item{
+  background:#f4f1f2;
+}
+.history-photo-item a{
+  display:block;
+  width:100%;
+  height:100%;
+}
+.history-photo-item img{
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:130px;
+  object-fit:cover;
+  background:#f2edef;
+}
+
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
@@ -1596,6 +1614,63 @@ function migrateRecordCustomerLinks(){
 }
 
 
+
+function normalizeHistoryPhotoUrl(url){
+  const raw = String(url || '').trim();
+  if(!raw) return '';
+
+  try{
+    // Google Drive common formats:
+    // https://drive.google.com/file/d/FILE_ID/view
+    // https://drive.google.com/open?id=FILE_ID
+    // https://drive.google.com/uc?id=FILE_ID
+    let id = '';
+
+    let m = raw.match(/drive\.google\.com\/file\/d\/([^\/?#]+)/i);
+    if(m && m[1]){
+      id = m[1];
+    }
+
+    if(!id){
+      m = raw.match(/[?&]id=([^&#]+)/i);
+      if(m && m[1]){
+        id = m[1];
+      }
+    }
+
+    if(id){
+      return 'https://drive.google.com/thumbnail?id=' +
+        encodeURIComponent(id) +
+        '&sz=w1200';
+    }
+
+    // already usable image URL
+    return raw;
+
+  }catch(e){
+    return raw;
+  }
+}
+
+function historyPhotoHtml(url){
+  const imgUrl = normalizeHistoryPhotoUrl(url);
+  if(!imgUrl) return '';
+
+  return `
+    <div class="photo-item history-photo-item">
+      <a href="${escapeHtml(String(url || ''))}" target="_blank" rel="noopener">
+        <img
+          src="${escapeHtml(imgUrl)}"
+          alt="記錄照片"
+          loading="lazy"
+          referrerpolicy="no-referrer"
+          onerror="this.onerror=null;this.src='${escapeHtml(imgUrl.replace('&sz=w1200','&sz=w600'))}'"
+        >
+      </a>
+    </div>
+  `;
+}
+
 async function fetchCustomerHistoryFromGoogleSheet(customer){
   if(!customer) return [];
 
@@ -1822,9 +1897,7 @@ async function renderRecords(){
 
         ${r.photos && r.photos.length ? `
           <div class="photo-wrap">
-            ${r.photos.map(function(p){
-              return `<div class="photo-item"><img src="${escapeHtml(p)}" alt="記錄照片"></div>`;
-            }).join('')}
+            ${r.photos.map(function(p){ return historyPhotoHtml(p); }).join('')}
           </div>` : ''}
       </article>`;
     }).join('');
