@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>顧客管理系統｜V25 Google Sheet歷史同步</title>
+<title>顧客管理系統｜V29 JSONP同步修正版</title>
 
 <!-- Excel 讀取套件 SheetJS -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -839,6 +839,12 @@ table td{
   background:#ece5e8!important;
 }
 
+
+.record-more-summary,
+.record-save-btn{
+  font-size:13px!important;
+}
+
 </style>
 <!-- BUILTIN_CUSTOMER_COUNT:734 -->
 </head>
@@ -1150,6 +1156,64 @@ let lastCustomerSyncAttempt = 0;
 
 const CUSTOMER_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
 
+
+function jsonpRequest(baseUrl, params, timeoutMs){
+  return new Promise(function(resolve, reject){
+    const callbackName =
+      '__crm_jsonp_' +
+      Date.now() +
+      '_' +
+      Math.random().toString(36).slice(2);
+
+    const script = document.createElement('script');
+    const query = new URLSearchParams(params || {});
+
+    query.set('callback', callbackName);
+    query.set('_', String(Date.now()));
+
+    let finished = false;
+
+    function cleanup(){
+      if(finished) return;
+      finished = true;
+
+      try{
+        delete window[callbackName];
+      }catch(e){
+        window[callbackName] = undefined;
+      }
+
+      if(script.parentNode){
+        script.parentNode.removeChild(script);
+      }
+
+      clearTimeout(timer);
+    }
+
+    window[callbackName] = function(data){
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = function(){
+      cleanup();
+      reject(new Error('JSONP 載入失敗'));
+    };
+
+    script.src =
+      baseUrl +
+      (baseUrl.indexOf('?') >= 0 ? '&' : '?') +
+      query.toString();
+
+    document.head.appendChild(script);
+
+    const timer = setTimeout(function(){
+      cleanup();
+      reject(new Error('JSONP 同步逾時'));
+    }, timeoutMs || 15000);
+  });
+}
+
 function makeSheetCustomerId(code, name) {
   const text = String(code || '') + '|' + String(name || '');
   let hash = 2166136261;
@@ -1189,80 +1253,93 @@ function normalizeSyncedCustomers(list) {
     });
 }
 
-async function syncCustomersFromGoogleSheet(){
+async function syncCustomersFromGoogleSheet(force){
   const status = document.getElementById('syncStatus');
 
-  if(status) status.textContent = '同步中…';
+  if(status){
+    status.textContent = '同步中…';
+  }
 
   try{
-    const url = CUSTOMER_SYNC_URL + '?t=' + Date.now();
-
-    const response = await fetch(url, {
-      method: 'GET',
-      cache: 'no-store'
-    });
-
-    if(!response.ok){
-      throw new Error('HTTP ' + response.status);
-    }
-
-    const data = await response.json();
+    const data = await jsonpRequest(
+      CUSTOMER_SYNC_URL,
+      {
+        action: 'customers'
+      },
+      15000
+    );
 
     if(!data || data.ok !== true || !Array.isArray(data.customers)){
-      throw new Error(data && data.error ? data.error : '同步資料格式錯誤');
+      throw new Error(
+        data && data.error
+          ? data.error
+          : 'Google Sheet 客戶資料格式錯誤'
+      );
     }
 
     const incoming = normalizeSyncedCustomers(data.customers);
 
     if(!incoming.length){
-      throw new Error('Google Sheet 沒有客戶資料');
+      throw new Error('Google Sheet「客戶資料」目前沒有資料');
     }
 
-    const byKey = new Map();
+    // 保留舊 ID，避免歷史紀錄的本機關聯中斷
+    const oldIdMap = new Map();
 
     customers.forEach(function(c){
       const key =
         String(c.code || '').trim() + '|' +
         String(c.name || '').trim();
-      byKey.set(key, c);
+
+      if(key !== '|'){
+        oldIdMap.set(key, c.id);
+      }
     });
 
-    incoming.forEach(function(c){
+    customers = incoming.map(function(c){
       const key =
         String(c.code || '').trim() + '|' +
         String(c.name || '').trim();
 
-      const old = byKey.get(key);
-
-      if(old){
-        byKey.set(key, {
-          id: old.id || c.id,
-          code: c.code || old.code || '',
-          name: c.name || old.name || '',
-          address: c.address || old.address || '',
-          contact: c.contact || old.contact || ''
-        });
-      }else{
-        byKey.set(key, c);
-      }
+      return {
+        id: oldIdMap.get(key) || c.id,
+        code: c.code || '',
+        name: c.name || '',
+        address: c.address || '',
+        contact: c.contact || ''
+      };
     });
 
-    customers = Array.from(byKey.values());
-
     try{
-      localStorage.setItem(STORE.customers, JSON.stringify(customers));
-      localStorage.setItem('crm_sheet_customer_count_v2', String(incoming.length));
-      localStorage.setItem('crm_customers_last_sync_v2', new Date().toISOString());
-    }catch(e){}
+      localStorage.setItem(
+        STORE.customers,
+        JSON.stringify(customers)
+      );
 
-    migrateRecordCustomerLinks();
+      localStorage.setItem(
+        'crm_customers_last_sync_v4',
+        new Date().toISOString()
+      );
+
+      localStorage.setItem(
+        'crm_sheet_customer_count_v4',
+        String(customers.length)
+      );
+    }catch(storageErr){
+      console.warn('客戶主檔快取失敗', storageErr);
+    }
+
     renderCustomers();
 
     if(status){
-      status.textContent = '✓ 同步 ' + incoming.length + ' 筆';
+      status.textContent =
+        '✓ 雲端同步 ' +
+        customers.length +
+        ' 筆';
     }
 
     const input = document.getElementById('customerSearch');
+
     if(input && input.value){
       renderCustomerSearchPopup();
     }
@@ -1270,10 +1347,13 @@ async function syncCustomersFromGoogleSheet(){
     return true;
 
   }catch(err){
-    console.error('Google Sheet 同步失敗', err);
+    console.error('客戶主檔同步失敗：', err);
 
     if(status){
-      status.textContent = '離線 ' + customers.length + ' 筆';
+      status.textContent =
+        '同步失敗｜本機 ' +
+        customers.length +
+        ' 筆';
     }
 
     renderCustomers();
@@ -1420,7 +1500,7 @@ function renderCustomerSearchPopup(){
 
   if(!matches.length){
     popup.innerHTML =
-      '<div class="customer-search-empty">找不到符合的客戶｜目前載入 ' +
+      '<div class="customer-search-empty">找不到符合的客戶｜目前同步 ' +
       customers.length +
       ' 筆</div>';
 
@@ -1520,31 +1600,35 @@ async function fetchCustomerHistoryFromGoogleSheet(customer){
   if(!customer) return [];
 
   try{
-    const params = new URLSearchParams({
-      action: 'records',
-      customerCode: String(customer.code || ''),
-      customerName: String(customer.name || ''),
-      t: String(Date.now())
-    });
-
-    const response = await fetch(CUSTOMER_SYNC_URL + '?' + params.toString(), {
-      method: 'GET',
-      cache: 'no-store'
-    });
-
-    if(!response.ok){
-      throw new Error('HTTP ' + response.status);
-    }
-
-    const data = await response.json();
+    const data = await jsonpRequest(
+      CUSTOMER_SYNC_URL,
+      {
+        action: 'records',
+        customerCode: String(customer.code || ''),
+        customerName: String(customer.name || '')
+      },
+      15000
+    );
 
     if(!data || data.ok !== true || !Array.isArray(data.records)){
-      throw new Error(data && data.error ? data.error : '歷史紀錄格式錯誤');
+      throw new Error(
+        data && data.error
+          ? data.error
+          : '歷史紀錄格式錯誤'
+      );
     }
 
-    return data.records.map(function(r){
+    return data.records.map(function(r, index){
+      const rid = String(r.recordId || '').trim();
+
       return {
-        id: r.recordId || ('sheet_' + String(r.uploadTime || '') + '_' + Math.random()),
+        id: rid || (
+          'sheet_' +
+          String(customer.code || customer.name || 'customer') + '_' +
+          String(r.recordDate || r.uploadTime || '') + '_' +
+          index
+        ),
+        cloudRecordId: rid,
         customerId: customer.id,
         customerKey: customerStableKey(customer),
         customerCode: customer.code || '',
@@ -1555,7 +1639,8 @@ async function fetchCustomerHistoryFromGoogleSheet(customer){
         photos: Array.isArray(r.photos) ? r.photos : [],
         uploaded: true,
         source: 'googleSheet',
-        createdAt: r.uploadTime || r.recordDate || ''
+        createdAt: r.uploadTime || r.recordDate || '',
+        syncedAt: new Date().toISOString()
       };
     });
 
@@ -1569,27 +1654,98 @@ function mergeHistoryRecords(localItems, sheetItems){
   const map = new Map();
 
   (localItems || []).forEach(function(r){
-    const key = r.id || (
-      String(r.recordDate || '') + '|' +
-      String(r.recordType || '') + '|' +
-      String(r.note || '')
+    const key = String(
+      r.cloudRecordId ||
+      r.id ||
+      (
+        String(r.recordDate || '') + '|' +
+        String(r.recordType || '') + '|' +
+        String(r.note || '')
+      )
     );
+
     map.set(key, r);
   });
 
+  // Google Sheet 視為最新來源：
+  // 相同 recordId 直接覆蓋，這樣 Sheet 修改內容後手機會看到最新版。
   (sheetItems || []).forEach(function(r){
-    const key = r.id || (
-      String(r.recordDate || '') + '|' +
-      String(r.recordType || '') + '|' +
-      String(r.note || '')
+    const key = String(
+      r.cloudRecordId ||
+      r.id ||
+      (
+        String(r.recordDate || '') + '|' +
+        String(r.recordType || '') + '|' +
+        String(r.note || '')
+      )
     );
 
-    if(!map.has(key)){
+    const old = map.get(key);
+
+    if(old){
+      map.set(key, {
+        ...old,
+        ...r,
+        id: old.id || r.id,
+        uploaded: true,
+        source: 'googleSheet'
+      });
+    }else{
       map.set(key, r);
     }
   });
 
   return Array.from(map.values());
+}
+
+
+function persistCloudHistoryForCustomer(customer, cloudItems){
+  if(!customer) return;
+
+  const key = customerStableKey(customer);
+
+  // 保留：
+  // 1. 其他客戶的本機紀錄
+  // 2. 此客戶尚未上傳的本機紀錄
+  const keep = records.filter(function(r){
+    const sameCustomer =
+      (r.customerKey && r.customerKey === key) ||
+      (r.customerId && r.customerId === customer.id) ||
+      (
+        customer.code &&
+        r.customerCode &&
+        String(r.customerCode).trim() === String(customer.code).trim()
+      );
+
+    if(!sameCustomer) return true;
+
+    // 同一客戶的未上傳本機紀錄要保留
+    return !r.uploaded && r.source !== 'googleSheet';
+  });
+
+  const normalizedCloud = (cloudItems || []).map(function(r){
+    return {
+      ...r,
+      customerId: customer.id,
+      customerKey: key,
+      customerCode: customer.code || '',
+      customerName: customer.name || '',
+      uploaded: true,
+      source: 'googleSheet'
+    };
+  });
+
+  records = keep.concat(normalizedCloud);
+
+  try{
+    localStorage.setItem(STORE.records, JSON.stringify(records));
+    localStorage.setItem(
+      'crm_history_last_sync_' + encodeURIComponent(key),
+      new Date().toISOString()
+    );
+  }catch(e){
+    console.warn('歷史紀錄快取寫入失敗', e);
+  }
 }
 
 async function renderRecords(){
@@ -1602,53 +1758,89 @@ async function renderRecords(){
     return;
   }
 
-  list.innerHTML = '<div class="small">正在讀取歷史記錄…</div>';
-
   const key = customerStableKey(c);
 
-  const localItems = records.filter(function(r){
-    if(r.customerKey && r.customerKey === key) return true;
-    if(r.customerId && r.customerId === c.id) return true;
-    if(c.code && r.customerCode && String(r.customerCode).trim() === String(c.code).trim()) return true;
-    if(!c.code && c.name && r.customerName && String(r.customerName).trim() === String(c.name).trim()) return true;
-    return false;
-  });
+  function getLocalItems(){
+    return records.filter(function(r){
+      if(r.customerKey && r.customerKey === key) return true;
+      if(r.customerId && r.customerId === c.id) return true;
 
-  const sheetItems = await fetchCustomerHistoryFromGoogleSheet(c);
-  const items = mergeHistoryRecords(localItems, sheetItems)
-    .sort(function(a,b){
-      return new Date(b.recordDate || b.createdAt) - new Date(a.recordDate || a.createdAt);
+      if(
+        c.code &&
+        r.customerCode &&
+        String(r.customerCode).trim() === String(c.code).trim()
+      ) return true;
+
+      if(
+        !c.code &&
+        c.name &&
+        r.customerName &&
+        String(r.customerName).trim() === String(c.name).trim()
+      ) return true;
+
+      return false;
     });
-
-  $('recordCount').textContent = items.length + ' 筆';
-
-  if(!items.length){
-    list.innerHTML = '<div class="small">此客戶目前沒有歷史記錄。</div>';
-    return;
   }
 
-  list.innerHTML = items.map(function(r){
-    return `
-    <article class="record">
-      <div class="record-head">
-        <div>
-          <div class="record-time">${escapeHtml(formatDateTime(r.recordDate || r.createdAt))}</div>
-          <div class="record-meta">
-            ${escapeHtml(r.recordType || '')}
-            ${r.source === 'googleSheet' ? '｜☁ Google Sheet' : (r.uploaded ? '｜✓ 已上傳' : '｜⚠ 本機未上傳')}
+  function draw(items, syncing){
+    const sorted = (items || [])
+      .slice()
+      .sort(function(a,b){
+        return new Date(b.recordDate || b.createdAt) -
+               new Date(a.recordDate || a.createdAt);
+      });
+
+    $('recordCount').textContent =
+      sorted.length + ' 筆' + (syncing ? '｜同步中…' : '');
+
+    if(!sorted.length){
+      list.innerHTML = syncing
+        ? '<div class="small">正在從 Google Sheet 讀取歷史記錄…</div>'
+        : '<div class="small">此客戶目前沒有歷史記錄。</div>';
+      return;
+    }
+
+    list.innerHTML = sorted.map(function(r){
+      return `
+      <article class="record">
+        <div class="record-head">
+          <div>
+            <div class="record-time">${escapeHtml(formatDateTime(r.recordDate || r.createdAt))}</div>
+            <div class="record-meta">
+              ${escapeHtml(r.recordType || '')}
+              ${r.source === 'googleSheet'
+                ? '｜☁ Google Sheet'
+                : (r.uploaded ? '｜✓ 已上傳' : '｜⚠ 本機未上傳')}
+            </div>
           </div>
+          ${r.source === 'googleSheet'
+            ? ''
+            : `<button class="btn-danger" onclick="deleteRecord('${r.id}')">刪除</button>`}
         </div>
-        ${r.source === 'googleSheet' ? '' : `<button class="btn-danger" onclick="deleteRecord('${r.id}')">刪除</button>`}
-      </div>
-      <div class="record-note">${escapeHtml(r.note || '')}</div>
-      ${r.photos && r.photos.length ? `
-        <div class="photo-wrap">
-          ${r.photos.map(function(p){
-            return `<div class="photo-item"><img src="${escapeHtml(p)}" alt="記錄照片"></div>`;
-          }).join('')}
-        </div>` : ''}
-    </article>`;
-  }).join('');
+
+        <div class="record-note">${escapeHtml(r.note || '')}</div>
+
+        ${r.photos && r.photos.length ? `
+          <div class="photo-wrap">
+            ${r.photos.map(function(p){
+              return `<div class="photo-item"><img src="${escapeHtml(p)}" alt="記錄照片"></div>`;
+            }).join('')}
+          </div>` : ''}
+      </article>`;
+    }).join('');
+  }
+
+  // 先顯示手機目前快取，不讓畫面空白
+  draw(getLocalItems(), true);
+
+  // 每次選客戶都強制向 Google Sheet 取最新版
+  const cloudItems = await fetchCustomerHistoryFromGoogleSheet(c);
+
+  // 有成功取得資料時，直接用雲端最新版更新手機 localStorage
+  // 即使雲端回傳 0 筆，也代表此客戶目前 Sheet 沒紀錄，因此同步為 0。
+  persistCloudHistoryForCustomer(c, cloudItems);
+
+  draw(getLocalItems(), false);
 }
 
 function escapeHtml(s){
