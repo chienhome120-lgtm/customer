@@ -1003,12 +1003,12 @@ table td{
   </section>
 
   <section class="card hidden">
-    <div class="card-title">④ Google Sheet 備查</div><div class="small">指定 Spreadsheet ID：1R9pxmw_MIftZCQyJHifHMz-J7Oy51Rs9vbWlEai-7bs｜分頁：顧客記錄</div>
+    <div class="card-title">④ Google Sheet 備查</div><div class="small">指定 Spreadsheet ID：1aqZpTe3q6y4gXXT11s26yX7rb4gyrsBb2NmnaZsLSh0｜分頁：顧客記錄</div>
 
     <div class="grid">
       <div class="full">
         <label for="gasUrl">Google Apps Script Web App 網址</label>
-        <input id="gasUrl" type="url" placeholder="https://script.google.com/macros/s/......../exec" value="https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec">
+        <input id="gasUrl" type="url" placeholder="https://script.google.com/macros/s/......../exec" value="https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec">
         <div class="small">
           網址只需設定一次，會自動記憶。上傳內容包含客戶基本資料、記錄日期、類型、文字內容及照片；照片會存入 Google Drive，並將照片連結寫入 Google Sheet。
         </div>
@@ -1030,7 +1030,7 @@ table td{
   const data = JSON.parse(e.postData.contents);
 
   // 固定寫入指定 Google Sheet
-  const spreadsheetId = data.spreadsheetId || '1R9pxmw_MIftZCQyJHifHMz-J7Oy51Rs9vbWlEai-7bs';
+  const spreadsheetId = data.spreadsheetId || '1aqZpTe3q6y4gXXT11s26yX7rb4gyrsBb2NmnaZsLSh0';
   const sheetName = data.sheetName || '顧客記錄';
 
   const ss = SpreadsheetApp.openById(spreadsheetId);
@@ -1172,7 +1172,7 @@ let lastCustomerSyncAttempt = 0;
 
 
 
-const CUSTOMER_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
+const CUSTOMER_SYNC_URL = 'https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec';
 
 
 function jsonpRequest(baseUrl, params, timeoutMs){
@@ -2460,13 +2460,13 @@ window.deleteRecord=id=>{
   saveRecords();
 };
 
-$('gasUrl').value = localStorage.getItem(STORE.gasUrl) || 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
+$('gasUrl').value = localStorage.getItem(STORE.gasUrl) || 'https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec';
 $('gasUrl').addEventListener('change',()=>{
   localStorage.setItem(STORE.gasUrl,normalize($('gasUrl').value));
 });
 
 async function uploadRecord(record){
-  const url = 'https://script.google.com/macros/s/AKfycbzHgnkR33IgDvP4Qw668iO9_iFROemTaaDWd8KTbmEsTUcidWPWK7Qvd1tHLojc7__X/exec';
+  const url = 'https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec';
 
   let c = customers.find(function(x){
     return x.id === record.customerId;
@@ -2495,7 +2495,7 @@ async function uploadRecord(record){
   }
 
   const payload = {
-    spreadsheetId: '1R9pxmw_MIftZCQyJHifHMz-J7Oy51Rs9vbWlEai-7bs',
+    spreadsheetId: '1aqZpTe3q6y4gXXT11s26yX7rb4gyrsBb2NmnaZsLSh0',
     sheetName: '顧客記錄',
     customerCode: c.code || '',
     customerName: c.name || '',
@@ -2686,5 +2686,13 @@ document.addEventListener('DOMContentLoaded', function(){
 
 });
 </script>
+
+<script>
+try {
+  localStorage.setItem('crm_gas_url_v3', 'https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec');
+  localStorage.setItem('crm_gas_url_v4', 'https://script.google.com/macros/s/AKfycbySsHfZpUoYs_weeKIl8E_BdDpLR-ea4GcW_M4PJnkPRuGSwJxZawQUA_QYXgbhQU_G/exec');
+} catch(e) {}
+</script>
+
 </body>
 </html>
